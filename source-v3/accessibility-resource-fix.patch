@@ -1,0 +1,20 @@
+--- a/app/src/main/res/values/strings.xml
++++ b/app/src/main/res/values/strings.xml
+@@ -1,4 +1,4 @@
+ <resources>
+     <string name="app_name">FocusForge</string>
+-    <string name="accessibility_service_description">Detects selected apps and enforces focus rules. When YouTube Shorts blocking is enabled, it locally checks YouTube's visible accessibility labels and player identifiers to identify the Shorts feed. Screen text is not stored or uploaded.</string>
++    <string name="focusforge_accessibility_service_description">Detects selected apps and enforces focus rules. When YouTube Shorts blocking is active, FocusForge checks visible accessibility labels and Shorts player identifiers locally. Screen text is not stored or uploaded.</string>
+ </resources>
+--- a/app/src/main/res/xml/app_block_accessibility_service.xml
++++ b/app/src/main/res/xml/app_block_accessibility_service.xml
+@@ -1,8 +1,8 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+-    android:description="@string/accessibility_service_description"
++    android:description="@string/focusforge_accessibility_service_description"
+     android:accessibilityEventTypes="typeWindowStateChanged|typeWindowsChanged|typeWindowContentChanged|typeViewScrolled"
+     android:accessibilityFeedbackType="feedbackGeneric"
+     android:notificationTimeout="100"
+     android:canRetrieveWindowContent="true"
+     android:accessibilityFlags="flagDefault|flagReportViewIds" />
