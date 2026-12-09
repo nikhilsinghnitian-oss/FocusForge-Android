@@ -1,0 +1,92 @@
+name: Build FocusForge Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - development
+    paths:
+      - ".github/workflows/android-apk.yml"
+      - "source-v3/**"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Assemble debug APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK 36
+        shell: bash
+        run: |
+          yes | sdkmanager --licenses >/dev/null
+          sdkmanager "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Install Gradle 9.6.0
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.6.0"
+
+      - name: Reconstruct and verify FocusForge 0.2 source
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/reconstruct_source_v2.py
+          test -d FocusForgeAndroid
+
+      - name: Apply FocusForge 0.3 update
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat source-v3/FocusForge-v0.3.patch.xz.b64.part* | base64 --decode > /tmp/focusforge-v0.3.patch.xz
+          echo "daeb23908e1fb5d2bbf1b84c0782858eb246691f14b6c1a30769264c8730dbf7  /tmp/focusforge-v0.3.patch.xz" | sha256sum --check
+          xz --decompress --stdout /tmp/focusforge-v0.3.patch.xz | patch --batch --forward -p2 -d FocusForgeAndroid
+          grep -q 'versionName = "0.3.0"' FocusForgeAndroid/app/build.gradle.kts
+
+      - name: Configure Android SDK path
+        shell: bash
+        run: |
+          echo "sdk.dir=$ANDROID_SDK_ROOT" > FocusForgeAndroid/local.properties
+
+      - name: Assemble debug APK
+        shell: bash
+        run: |
+          gradle --no-daemon -p FocusForgeAndroid :app:assembleDebug
+          test -s FocusForgeAndroid/app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Run unit tests
+        shell: bash
+        run: gradle --no-daemon -p FocusForgeAndroid :app:testDebugUnitTest
+
+      - name: Upload debug APK
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: FocusForge-v0.3.0-debug-apk
+          path: FocusForgeAndroid/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload unit test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: FocusForge-v0.3.0-unit-test-report
+          path: FocusForgeAndroid/app/build/reports/tests/testDebugUnitTest/**
+          if-no-files-found: ignore
+          retention-days: 14
