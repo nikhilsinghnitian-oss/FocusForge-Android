@@ -28,11 +28,11 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Set up Android SDK 36
+      - name: Set up Android SDK 37.2
         uses: android-actions/setup-android@v4
         with:
           cmdline-tools-version: "15859902"
-          packages: "platforms;android-36 build-tools;36.0.0"
+          packages: "platforms;android-37.2 build-tools;37.0.0"
           accept-android-sdk-licenses: true
 
       - name: Install Gradle 9.6.0
@@ -55,6 +55,13 @@ jobs:
           echo "daeb23908e1fb5d2bbf1b84c0782858eb246691f14b6c1a30769264c8730dbf7  /tmp/focusforge-v0.3.patch.xz" | sha256sum --check
           xz --decompress --stdout /tmp/focusforge-v0.3.patch.xz | patch --batch --forward -p2 -d FocusForgeAndroid
           grep -q 'versionName = "0.3.0"' FocusForgeAndroid/app/build.gradle.kts
+
+      - name: Raise compile SDK to Android 17 QPR2
+        shell: bash
+        run: |
+          set -euo pipefail
+          patch --batch --forward -p1 -d FocusForgeAndroid < source-v3/compileSdk-37.2.patch
+          grep -q 'minorApiLevel = 2' FocusForgeAndroid/app/build.gradle.kts
 
       - name: Configure Android SDK path
         shell: bash
