@@ -1,0 +1,1 @@
+Retry APK build after raising compileSdk to Android API 37.2.
