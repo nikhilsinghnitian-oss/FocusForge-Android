@@ -8,6 +8,7 @@ on:
     paths:
       - ".github/workflows/android-apk.yml"
       - "source-v3/**"
+      - "source-v4/**"
 
 permissions:
   contents: read
@@ -70,6 +71,15 @@ jobs:
           patch --batch --forward -p1 -d FocusForgeAndroid < source-v3/accessibility-resource-fix.patch
           grep -q 'focusforge_accessibility_service_description' FocusForgeAndroid/app/src/main/res/values/strings.xml
 
+      - name: Apply FocusForge 0.4 update
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat source-v4/FocusForge-v0.4.patch.xz.b64.part* | base64 --decode > /tmp/focusforge-v0.4.patch.xz
+          echo "3c04d91469e45eda97d7c9303d1553b9f4ebcfd523c1092d5efc0370826c2d10  /tmp/focusforge-v0.4.patch.xz" | sha256sum --check
+          xz --decompress --stdout /tmp/focusforge-v0.4.patch.xz | patch --batch --forward -p1 -d FocusForgeAndroid
+          grep -q 'versionName = "0.4.0"' FocusForgeAndroid/app/build.gradle.kts
+
       - name: Configure Android SDK path
         shell: bash
         run: |
@@ -89,7 +99,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: FocusForge-v0.3.0-debug-apk
+          name: FocusForge-v0.4.0-debug-apk
           path: FocusForgeAndroid/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
@@ -98,7 +108,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: FocusForge-v0.3.0-unit-test-report
+          name: FocusForge-v0.4.0-unit-test-report
           path: FocusForgeAndroid/app/build/reports/tests/testDebugUnitTest/**
           if-no-files-found: ignore
           retention-days: 14
