@@ -12,6 +12,7 @@
 --- a/app/src/main/java/com/focusforge/app/ui/screens/InsightsScreen.kt
 +++ b/app/src/main/java/com/focusforge/app/ui/screens/InsightsScreen.kt
 @@ -46,7 +46,7 @@
+             PageHeader(
                  "Your insights",
                  "A clear look at your day.",
 -                trailing = { Button(onClick = onRefresh) { androidx.compose.material3.Icon(Icons.Default.Refresh, null) } }
