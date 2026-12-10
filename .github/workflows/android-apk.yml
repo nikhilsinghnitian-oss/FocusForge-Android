@@ -90,8 +90,8 @@ jobs:
           xz --decompress --stdout /tmp/focusforge-v0.6.patch.xz | patch --batch --forward -p1 -d FocusForgeAndroid
           grep -q 'versionCode = 6' FocusForgeAndroid/app/build.gradle.kts
           grep -q 'versionName = "0.6.0"' FocusForgeAndroid/app/build.gradle.kts
-          grep -q 'ProtectedAppPolicy' FocusForgeAndroid/app/src/main/java/com/focusforge/app/data/BlockingRules.kt
-          grep -q 'ProtectedDomainPolicy' FocusForgeAndroid/app/src/main/java/com/focusforge/app/data/BlockingRules.kt
+          grep -q 'ProtectedAppPolicy' FocusForgeAndroid/app/src/main/java/com/focusforge/app/data/ProtectedAppPolicy.kt
+          grep -q 'ProtectedDomainPolicy' FocusForgeAndroid/app/src/main/java/com/focusforge/app/data/ProtectedAppPolicy.kt
           grep -q 'YouTubeShortsDetector' FocusForgeAndroid/app/src/main/java/com/focusforge/app/platform/AppBlockAccessibilityService.kt
           grep -q 'StressRegressionTest' FocusForgeAndroid/app/src/test/java/com/focusforge/app/StressRegressionTest.kt
           grep -q 'AppBlockAccessibilityService' FocusForgeAndroid/app/src/main/AndroidManifest.xml
