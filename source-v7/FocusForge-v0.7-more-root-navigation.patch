@@ -1,0 +1,26 @@
+--- a/app/src/main/java/com/focusforge/app/ui/FocusForgeApp.kt
++++ b/app/src/main/java/com/focusforge/app/ui/FocusForgeApp.kt
+@@ -69,12 +69,21 @@
+                         NavigationBarItem(
+                             selected = if (item.route == "more") currentRoute in moreRoutes else currentRoute == item.route,
+                             onClick = {
+-                                navController.navigate(item.route) {
+-                                    popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+-                                    launchSingleTop = true
+-                                    restoreState = true
++                                if (item.route == "more") {
++                                    // More is a hub. Selecting its tab must return to the hub root,
++                                    // not restore a nested screen such as Insights or Settings.
++                                    navController.navigate("more") {
++                                        popUpTo(navController.graph.findStartDestination().id) { saveState = false }
++                                        launchSingleTop = true
++                                        restoreState = false
++                                    }
++                                } else {
++                                    navController.navigate(item.route) {
++                                        popUpTo(navController.graph.findStartDestination().id) { saveState = true }
++                                        launchSingleTop = true
++                                        restoreState = true
++                                    }
+                                 }
+                             },
