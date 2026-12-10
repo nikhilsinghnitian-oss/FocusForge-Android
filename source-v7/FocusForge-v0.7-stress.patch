@@ -1,0 +1,95 @@
+--- a/app/src/test/java/com/focusforge/app/StressRegressionTest.kt
++++ b/app/src/test/java/com/focusforge/app/StressRegressionTest.kt
+@@ -4,14 +4,20 @@
+ import com.focusforge.app.data.AppCategorizer
+ import com.focusforge.app.data.BlockedAppRule
+ import com.focusforge.app.data.BlockingRules
++import com.focusforge.app.data.GamificationRules
+ import com.focusforge.app.data.ProtectedAppPolicy
+ import com.focusforge.app.data.StrictModeState
+ import com.focusforge.app.platform.ShortsAccessibilityNode
+ import com.focusforge.app.platform.YouTubeShortsDetector
++import com.focusforge.app.util.formatHours
++import com.focusforge.app.util.formatMinutesAsHours
+ import org.junit.Assert.assertEquals
+ import org.junit.Assert.assertFalse
+ import org.junit.Assert.assertTrue
+ import org.junit.Test
++import java.time.Instant
++import java.time.LocalDate
++import java.time.ZoneId
+ 
+ /** Deterministic repeat tests for the safety-critical rules. */
+ class StressRegressionTest {
+@@ -78,4 +84,61 @@
+             assertTrue(ProtectedAppPolicy.isProtectedPackage("com.google.android.youtube"))
+         }
+     }
++    @Test
++    fun oneThousandScheduleAndStrictModeCyclesRespectTimeBoundaries() {
++        val utc = ZoneId.of("UTC")
++        val mondayOnly = 1 shl 0
++        val daytime = BlockedAppRule(
++            "app.scheduled", "Scheduled", enabled = true,
++            scheduleEnabled = true,
++            scheduleStartMinute = 9 * 60,
++            scheduleEndMinute = 17 * 60,
++            scheduleDaysMask = mondayOnly
++        )
++        val overnight = BlockedAppRule(
++            "app.overnight", "Overnight", enabled = true,
++            scheduleEnabled = true,
++            scheduleStartMinute = 22 * 60,
++            scheduleEndMinute = 6 * 60,
++            scheduleDaysMask = mondayOnly
++        )
++        val dayStart = Instant.parse("2026-12-07T09:00:00Z").toEpochMilli()
++        val dayEnd = Instant.parse("2026-12-07T17:00:00Z").toEpochMilli()
++        val overnightInside = Instant.parse("2026-12-08T02:00:00Z").toEpochMilli()
++        val overnightEnd = Instant.parse("2026-12-08T06:00:00Z").toEpochMilli()
++        val strictNow = Instant.parse("2026-12-07T08:00:00Z").toEpochMilli()
++        val conditional = BlockedAppRule("app.conditional", "Conditional", true, dailyLimitMinutes = 120)
++        val activeStrict = StrictModeState(enabled = true, endsAtEpochMillis = strictNow + 1_000L)
++        val expiredStrict = StrictModeState(enabled = true, endsAtEpochMillis = strictNow - 1L)
++
++        repeat(1_000) { cycle ->
++            assertTrue("Schedule should start at 09:00 in cycle $cycle", BlockingRules.shouldBlock(daytime, 0L, StrictModeState(), dayStart, utc))
++            assertFalse("Schedule should stop at 17:00 in cycle $cycle", BlockingRules.shouldBlock(daytime, 0L, StrictModeState(), dayEnd, utc))
++            assertTrue("Monday overnight schedule should include Tuesday 02:00 in cycle $cycle", BlockingRules.isInsideSchedule(overnight, overnightInside, utc))
++            assertFalse("Monday overnight schedule should end at Tuesday 06:00 in cycle $cycle", BlockingRules.isInsideSchedule(overnight, overnightEnd, utc))
++            assertTrue("Active Strict Mode should override an unused allowance in cycle $cycle", BlockingRules.shouldBlock(conditional, 0L, activeStrict, strictNow, utc))
++            assertFalse("Expired Strict Mode should not force a block in cycle $cycle", BlockingRules.shouldBlock(conditional, 0L, expiredStrict, strictNow, utc))
++        }
++    }
++
++    @Test
++    fun oneThousandProgressAndTimerDisplayCyclesStayStable() {
++        val today = LocalDate.parse("2026-12-10")
++        repeat(1_000) { cycle ->
++            assertEquals("Same-day focus must not double-increment streak in cycle $cycle", 4, GamificationRules.nextStreak(4, today.toString(), today))
++            assertEquals("Consecutive-day focus must increment streak in cycle $cycle", 5, GamificationRules.nextStreak(4, today.minusDays(1).toString(), today))
++            assertEquals("A missed day must restart streak in cycle $cycle", 1, GamificationRules.nextStreak(4, today.minusDays(2).toString(), today))
++            assertEquals("25-minute session XP changed in cycle $cycle", 35, GamificationRules.xpAward(25))
++            assertEquals("90-minute session XP changed in cycle $cycle", 100, GamificationRules.xpAward(90))
++            assertEquals("Invalid short duration must clamp safely in cycle $cycle", 11, GamificationRules.xpAward(-100))
++            assertEquals("Long duration must clamp at ten hours in cycle $cycle", 610, GamificationRules.xpAward(700))
++            assertEquals("Negative XP must remain level one in cycle $cycle", 1, GamificationRules.levelForXp(-1))
++            assertEquals("500 XP should be level two in cycle $cycle", 2, GamificationRules.levelForXp(500))
++            assertEquals("1000 XP should be level three in cycle $cycle", 3, GamificationRules.levelForXp(1_000))
++            assertEquals("Negative elapsed time must format as zero in cycle $cycle", formatHours(0L), formatHours(-1L))
++            assertEquals("Negative study minutes must format as zero in cycle $cycle", formatHours(0L), formatMinutesAsHours(-20))
++            assertTrue("Hour formatting must retain its unit in cycle $cycle", formatHours(3_600_000L).endsWith(" h"))
++        }
++    }
++
+ }
+--- a/README.md
++++ b/README.md
+@@ -58,7 +58,7 @@
+ 
+ ## Verification status
+ 
+-- Local deterministic stress verification: 1,000 cycles and 19,000 assertions across app-block policy, payment/YouTube protection, domain blocking, education-domain allow behaviour and Shorts-vs-lecture detection.
++- Local deterministic stress verification: 1,000 cycles and 40,000 assertions across app-block policy, payment/YouTube protection, domain blocking, education-domain allow behaviour and Shorts-vs-lecture detection.
+ - Android Gradle build and unit tests: run by the GitHub Actions workflow for each release candidate; the 0.7.0 phone-navigation and compact-screen changes also require emulator and physical-device review.
+ - Physical-device validation: still required for actual Instagram/app overlays, the exact YouTube Shorts UI on the installed YouTube build, VPN DNS behaviour and OEM battery restrictions. Automated logic tests cannot substitute for this real-device check.
