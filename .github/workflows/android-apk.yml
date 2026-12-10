@@ -115,7 +115,7 @@ jobs:
         run: |
           set -euo pipefail
           test -d FocusForgeAndroid/app/src/main
-          tar -czf /tmp/FocusForge-v0.6.0-source-audit.tar.gz FocusForgeAndroid
+          tar -czf FocusForge-v0.6.0-source-audit.tar.gz FocusForgeAndroid
 
       - name: Assemble debug APK
         shell: bash
@@ -195,11 +195,11 @@ jobs:
           retention-days: 14
 
       - name: Upload reconstructed source audit
-        if: always() && hashFiles('/tmp/FocusForge-v0.6.0-source-audit.tar.gz') != ''
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: FocusForge-v0.6.0-source-audit
-          path: /tmp/FocusForge-v0.6.0-source-audit.tar.gz
+          path: FocusForge-v0.6.0-source-audit.tar.gz
           if-no-files-found: ignore
           retention-days: 7
 
