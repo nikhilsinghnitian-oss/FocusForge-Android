@@ -245,7 +245,9 @@ def main() -> None:
     assert label_exists(root, "Refresh permission status"), "Settings permission refresh action is missing."
     capture("settings")
 
-    # Repeat each primary destination 200 times and verify the route after every batch.
+    # Perform 200 complete rounds through all five destinations. Every tap changes
+    # the selected route (Home -> Focus -> Block -> Plan -> More), producing
+    # 1,000 actual route transitions rather than repeated taps on one selected tab.
     tap_label("More")
     root = wait_for_label("Screen-time insights")
     coordinates = {label: nav_bounds(root, label) for label in NAV_LABELS}
@@ -256,28 +258,49 @@ def main() -> None:
         "Plan": "Study planner",
         "More": "Screen-time insights",
     }
+    route_commands = []
     for label in NAV_LABELS:
         x, y = coordinates[label]
-        # adb shell joins arguments into one remote command string. Passing "sh -c"
-        # as separate arguments makes Android's shell parse the loop incorrectly
-        # (it treats "for" as the complete -c script and then errors at "do").
-        # Send the bounded loop as one remote command; avoid relying on external seq.
-        command = f"i=0; while [ $i -lt 200 ]; do input tap {x} {y}; sleep 0.025; i=$((i + 1)); done"
-        subprocess.run(["adb", "shell", command], check=True, timeout=90)
-        expected = destination_expectations[label]
+        route_commands.append(f"input tap {x} {y}; taps=$((taps + 1)); sleep 0.04")
+
+    command = (
+        "taps=0; cycles=0; "
+        "while [ $cycles -lt 200 ]; do "
+        + "; ".join(route_commands)
+        + "; cycles=$((cycles + 1)); "
+        + "done; echo NAV_TAPS=$taps; [ $taps -eq 1000 ]"
+    )
+    result = subprocess.run(
+        ["adb", "shell", command],
+        check=True,
+        capture_output=True,
+        text=True,
+        timeout=240,
+    )
+    match = re.search(r"NAV_TAPS=(\\d+)", result.stdout)
+    assert match and int(match.group(1)) == 1_000, (
+        "Expected exactly 1,000 alternating navigation taps; "
+        f"shell output was: {result.stdout!r}"
+    )
+
+    adb("shell", "pidof", "com.focusforge.app")
+    root = wait_for_label(destination_expectations["More"], timeout=15)
+    capture("after-1000-navigation-transitions")
+    for label, expected in destination_expectations.items():
+        tap_label(label)
         wait_for_label(expected, timeout=15)
         capture(f"nav-stress-{label.lower()}")
 
     adb("shell", "pidof", "com.focusforge.app")
-    root = wait_for_label("Screen-time insights", timeout=15)
-    capture("after-1000-navigation-transitions")
+    tap_label("More")
+    wait_for_label(destination_expectations["More"], timeout=15)
 
     summary = [
         "FocusForge emulator UI smoke passed.",
         "Verified onboarding, Home, Focus timer start/pause/resume/end, Block, Plan, More, Insights, Coach, Community and Settings.",
         "Verified five primary tabs and vertical-scroll semantics on Focus and More.",
-        "Completed 1,000 primary-navigation transitions (200 taps per destination).",
-        "Process remained alive and returned to More after the repeated navigation sequence.",
+        "Completed 1,000 alternating primary-navigation transitions (200 complete rounds across five tabs).",
+        "Process remained alive and returned to the More hub after the stress sequence.",
     ]
     (ARTIFACTS / "ui-stress-summary.txt").write_text("\n".join(summary) + "\n", encoding="utf-8")
     print("\n".join(summary))
