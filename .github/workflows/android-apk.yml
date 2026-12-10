@@ -10,6 +10,7 @@ on:
       - "source-v3/**"
       - "source-v4/**"
       - "source-v6/**"
+      - "source-v7/**"
 
 permissions:
   contents: read
