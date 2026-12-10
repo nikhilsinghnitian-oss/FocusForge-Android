@@ -119,6 +119,9 @@ jobs:
           patch --batch --forward -p1 -d FocusForgeAndroid < source-v7/FocusForge-v0.7-welcome.patch
           grep -q 'verticalScroll(rememberScrollState())' FocusForgeAndroid/app/src/main/java/com/focusforge/app/ui/screens/WelcomeScreen.kt
           grep -q 'Get started' FocusForgeAndroid/app/src/main/java/com/focusforge/app/ui/screens/WelcomeScreen.kt
+          patch --batch --forward -p1 -d FocusForgeAndroid < source-v7/FocusForge-v0.7-focus-cta.patch
+          grep -q 'Begin session' FocusForgeAndroid/app/src/main/java/com/focusforge/app/ui/screens/FocusScreen.kt
+          grep -q 'modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())' FocusForgeAndroid/app/src/main/java/com/focusforge/app/ui/screens/FocusScreen.kt
           patch --batch --forward -p1 -d FocusForgeAndroid < source-v7/FocusForge-v0.7-stress.patch
           grep -q 'oneThousandScheduleAndStrictModeCyclesRespectTimeBoundaries' FocusForgeAndroid/app/src/test/java/com/focusforge/app/StressRegressionTest.kt
           grep -q 'oneThousandProgressAndTimeFormattingCyclesStayStable' FocusForgeAndroid/app/src/test/java/com/focusforge/app/StressRegressionTest.kt
