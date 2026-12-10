@@ -11,6 +11,7 @@ on:
       - "source-v4/**"
       - "source-v6/**"
       - "source-v7/**"
+      - "scripts/ui_smoke_stress.py"
 
 permissions:
   contents: read
