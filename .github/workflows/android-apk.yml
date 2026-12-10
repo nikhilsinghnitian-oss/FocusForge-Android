@@ -109,6 +109,8 @@ jobs:
           grep -q 'verticalScroll(rememberScrollState())' FocusForgeAndroid/app/src/main/java/com/focusforge/app/ui/screens/FocusScreen.kt
           grep -q 'verticalScroll(rememberScrollState())' FocusForgeAndroid/app/src/main/java/com/focusforge/app/ui/screens/MoreScreen.kt
           ! grep -q 'NavItem("insights"' FocusForgeAndroid/app/src/main/java/com/focusforge/app/ui/FocusForgeApp.kt
+          patch --batch --forward -p1 -d FocusForgeAndroid < source-v7/FocusForge-v0.7-settings.patch
+          grep -q 'FocusForge · 0.7.0 · Green Study Edition' FocusForgeAndroid/app/src/main/java/com/focusforge/app/ui/screens/SettingsScreen.kt
           patch --batch --forward -p1 -d FocusForgeAndroid < source-v7/FocusForge-v0.7-stress.patch
           grep -q 'oneThousandScheduleAndStrictModeCyclesRespectTimeBoundaries' FocusForgeAndroid/app/src/test/java/com/focusforge/app/StressRegressionTest.kt
           grep -q 'oneThousandProgressAndTimeFormattingCyclesStayStable' FocusForgeAndroid/app/src/test/java/com/focusforge/app/StressRegressionTest.kt
