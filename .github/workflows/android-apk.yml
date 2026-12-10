@@ -110,6 +110,13 @@ jobs:
           test -s FocusForgeAndroid/app/src/main/java/com/focusforge/app/ui/theme/Theme.kt
           grep -q '0.6.0' FocusForgeAndroid/README.md
 
+      - name: Package reconstructed source for UI and regression audit
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -d FocusForgeAndroid/app/src/main
+          tar -czf /tmp/FocusForge-v0.6.0-source-audit.tar.gz FocusForgeAndroid
+
       - name: Assemble debug APK
         shell: bash
         run: |
@@ -143,3 +150,12 @@ jobs:
           path: FocusForgeAndroid/app/build/reports/tests/testDebugUnitTest/**
           if-no-files-found: ignore
           retention-days: 14
+
+      - name: Upload reconstructed source audit
+        if: always() && hashFiles('/tmp/FocusForge-v0.6.0-source-audit.tar.gz') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: FocusForge-v0.6.0-source-audit
+          path: /tmp/FocusForge-v0.6.0-source-audit.tar.gz
+          if-no-files-found: ignore
+          retention-days: 7
