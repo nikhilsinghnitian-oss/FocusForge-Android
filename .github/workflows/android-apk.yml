@@ -143,6 +143,15 @@ jobs:
           grep -q 'navController.navigate("more")' FocusForgeAndroid/app/src/main/java/com/focusforge/app/ui/FocusForgeApp.kt
           grep -q 'restoreState = false' FocusForgeAndroid/app/src/main/java/com/focusforge/app/ui/FocusForgeApp.kt
 
+      - name: Clarify dashboard and empty analytics states
+        shell: bash
+        run: |
+          set -euo pipefail
+          patch --batch --forward -p1 -d FocusForgeAndroid < source-v7/FocusForge-v0.7-ux-cleanup.patch
+          grep -q 'apps on your block list' FocusForgeAndroid/app/src/main/java/com/focusforge/app/ui/screens/HomeScreen.kt
+          grep -q 'No focus sessions this week yet' FocusForgeAndroid/app/src/main/java/com/focusforge/app/ui/screens/InsightsScreen.kt
+          grep -q 'Refresh insights' FocusForgeAndroid/app/src/main/java/com/focusforge/app/ui/screens/InsightsScreen.kt
+
 
       - name: Configure Android SDK path
         shell: bash
