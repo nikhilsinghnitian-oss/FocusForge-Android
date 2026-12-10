@@ -205,8 +205,8 @@ def main() -> None:
     command = (
         "for i in $(seq 0 999); do "
         f"case $((i % {len(NAV_LABELS)})) in "
-        + "; ".join(cases)
-        + "; esac; sleep 0.025; done"
+        + ";; ".join(cases)
+        + ";; esac; sleep 0.025; done"
     )
     subprocess.run(["adb", "shell", "sh", "-c", command], check=True, timeout=180)
     time.sleep(2)
