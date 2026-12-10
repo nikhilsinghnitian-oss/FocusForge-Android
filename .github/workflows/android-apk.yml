@@ -123,6 +123,49 @@ jobs:
           gradle --no-daemon -p FocusForgeAndroid :app:assembleDebug
           test -s FocusForgeAndroid/app/build/outputs/apk/debug/app-debug.apk
 
+      - name: Launch APK on Android emulator and capture UI
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager --install "platform-tools" "emulator" "system-images;android-35;google_apis;x86_64"
+          printf 'no\\n' | avdmanager create avd --name focusforge-ci --package "system-images;android-35;google_apis;x86_64" --device "pixel_2"
+          emulator -avd focusforge-ci -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 2048 > /tmp/focusforge-emulator.log 2>&1 &
+          echo $! > /tmp/focusforge-emulator.pid
+          adb wait-for-device
+          for attempt in $(seq 1 90); do
+            if [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\\r')" = "1" ]; then break; fi
+            sleep 2
+          done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\\r')" = "1"
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          adb install -r FocusForgeAndroid/app/build/outputs/apk/debug/app-debug.apk
+          adb shell am start -n com.focusforge.app/.MainActivity
+          sleep 8
+          adb shell pidof com.focusforge.app
+          mkdir -p FocusForgeAndroid/ui-smoke
+          adb exec-out screencap -p > FocusForgeAndroid/ui-smoke/launch.png
+          adb shell uiautomator dump /sdcard/focusforge-window.xml >/dev/null
+          adb pull /sdcard/focusforge-window.xml FocusForgeAndroid/ui-smoke/window.xml >/dev/null
+          python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+          root = Path("FocusForgeAndroid/ui-smoke")
+          png = root / "launch.png"
+          xml = root / "window.xml"
+          assert png.exists() and png.stat().st_size > 10_000, "Emulator screenshot is missing or too small."
+          tree = ET.parse(xml).getroot()
+          labels = sorted({(n.attrib.get("text") or n.attrib.get("content-desc") or "").strip()
+                           for n in tree.iter()
+                           if (n.attrib.get("text") or n.attrib.get("content-desc") or "").strip()})
+          print("Visible accessibility labels:")
+          for label in labels:
+              print(" -", label)
+          assert labels, "No accessible UI labels were exposed by the first screen."
+          print(f"UI launch smoke passed; screenshot bytes={png.stat().st_size}; labels={len(labels)}")
+          PY
+
       - name: Run 1,000-cycle regression tests
         shell: bash
         run: |
@@ -157,5 +200,14 @@ jobs:
         with:
           name: FocusForge-v0.6.0-source-audit
           path: /tmp/FocusForge-v0.6.0-source-audit.tar.gz
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Upload emulator UI smoke capture
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: FocusForge-v0.6.0-emulator-ui-smoke
+          path: FocusForgeAndroid/ui-smoke/**
           if-no-files-found: ignore
           retention-days: 7
