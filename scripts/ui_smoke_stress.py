@@ -34,11 +34,11 @@ def dump_ui(name: str = "window") -> ET.Element:
 
 
 def node_text(node: ET.Element) -> str:
-    return " ".join(
-        part.strip()
-        for part in (node.attrib.get("text", ""), node.attrib.get("content-desc", ""))
-        if part and part.strip()
-    )
+    text = node.attrib.get("text", "").strip()
+    description = node.attrib.get("content-desc", "").strip()
+    if text and description and text != description:
+        return f"{text} {description}"
+    return text or description
 
 
 def label_exists(root: ET.Element, label: str) -> bool:
@@ -115,7 +115,10 @@ def nav_bounds(root: ET.Element, label: str) -> tuple[int, int]:
     screen_bottom = max((bounds[3] for bounds in all_bounds if bounds), default=0)
     candidates: list[tuple[int, int, tuple[int, int, int, int]]] = []
     for node in root.iter():
-        if node_text(node).strip() != label:
+        if (
+            node.attrib.get("text", "").strip() != label
+            and node.attrib.get("content-desc", "").strip() != label
+        ):
             continue
         bounds = parse_bounds(node)
         if not bounds:
