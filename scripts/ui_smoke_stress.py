@@ -10,18 +10,23 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 ARTIFACTS = Path("FocusForgeAndroid/ui-smoke")
-DEVICE_XML = "/sdcard/focusforge-ui-stress.xml"
+DEVICE_XML = "/sdcard/focusforge-window.xml"
 NAV_LABELS = ("Home", "Focus", "Block", "Plan", "More")
 
 
 def adb(*args: str, timeout: int = 30) -> str:
     result = subprocess.run(
         ["adb", *args],
-        check=True,
+        check=False,
         text=True,
         capture_output=True,
         timeout=timeout,
     )
+    if result.returncode != 0:
+        raise RuntimeError(
+            f"ADB command failed ({result.returncode}): {' '.join(args)}\\n"
+            f"stdout: {result.stdout.strip()}\\nstderr: {result.stderr.strip()}"
+        )
     return result.stdout.strip()
 
 
