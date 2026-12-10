@@ -128,8 +128,8 @@ jobs:
         run: |
           set -euo pipefail
           sdkmanager --install "platform-tools" "emulator" "system-images;android-35;google_apis;x86_64"
-          printf 'no\\n' | avdmanager create avd --name focusforge-ci --package "system-images;android-35;google_apis;x86_64" --device "pixel_2"
-          emulator -avd focusforge-ci -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 2048 > /tmp/focusforge-emulator.log 2>&1 &
+          printf 'no\n' | avdmanager create avd --name focusforge-ci --package "system-images;android-35;google_apis;x86_64" --device "pixel_2"
+          $ANDROID_SDK_ROOT/emulator/emulator -avd focusforge-ci -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 2048 > /tmp/focusforge-emulator.log 2>&1 &
           echo $! > /tmp/focusforge-emulator.pid
           adb wait-for-device
           for attempt in $(seq 1 90); do
