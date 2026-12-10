@@ -117,6 +117,15 @@ jobs:
           test -d FocusForgeAndroid/app/src/main
           tar -czf FocusForge-v0.6.0-source-audit.tar.gz FocusForgeAndroid
 
+      - name: Upload reconstructed source audit
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: FocusForge-v0.6.0-source-audit
+          path: FocusForge-v0.6.0-source-audit.tar.gz
+          if-no-files-found: ignore
+          retention-days: 7
+
       - name: Assemble debug APK
         shell: bash
         run: |
@@ -193,15 +202,6 @@ jobs:
           path: FocusForgeAndroid/app/build/reports/tests/testDebugUnitTest/**
           if-no-files-found: ignore
           retention-days: 14
-
-      - name: Upload reconstructed source audit
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: FocusForge-v0.6.0-source-audit
-          path: FocusForge-v0.6.0-source-audit.tar.gz
-          if-no-files-found: ignore
-          retention-days: 7
 
       - name: Upload emulator UI smoke capture
         if: always()
