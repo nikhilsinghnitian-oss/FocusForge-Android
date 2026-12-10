@@ -135,6 +135,14 @@ jobs:
           grep -q 'useModule("org.jetbrains.kotlin:compose-compiler-gradle-plugin:' FocusForgeAndroid/settings.gradle.kts
           grep -q 'requested.version' FocusForgeAndroid/settings.gradle.kts
 
+      - name: Reset More tab to its root hub
+        shell: bash
+        run: |
+          set -euo pipefail
+          patch --batch --forward -p1 -d FocusForgeAndroid < source-v7/FocusForge-v0.7-more-root-navigation.patch
+          grep -q 'navController.navigate("more")' FocusForgeAndroid/app/src/main/java/com/focusforge/app/ui/FocusForgeApp.kt
+          grep -q 'restoreState = false' FocusForgeAndroid/app/src/main/java/com/focusforge/app/ui/FocusForgeApp.kt
+
 
       - name: Configure Android SDK path
         shell: bash
