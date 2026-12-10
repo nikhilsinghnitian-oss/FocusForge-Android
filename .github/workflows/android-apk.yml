@@ -127,6 +127,15 @@ jobs:
           grep -q 'oneThousandProgressAndTimeFormattingCyclesStayStable' FocusForgeAndroid/app/src/test/java/com/focusforge/app/StressRegressionTest.kt
           grep -q '40,000 assertions' FocusForgeAndroid/README.md
 
+      - name: Resolve Compose compiler directly from its published module
+        shell: bash
+        run: |
+          set -euo pipefail
+          patch --batch --forward -p1 -d FocusForgeAndroid < source-v7/FocusForge-v0.7-plugin-resolution.patch
+          grep -q 'useModule("org.jetbrains.kotlin:compose-compiler-gradle-plugin:' FocusForgeAndroid/settings.gradle.kts
+          grep -q 'requested.version' FocusForgeAndroid/settings.gradle.kts
+
+
       - name: Configure Android SDK path
         shell: bash
         run: |
