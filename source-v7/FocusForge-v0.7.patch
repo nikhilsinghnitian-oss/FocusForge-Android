@@ -1,0 +1,130 @@
+--- a/app/src/main/java/com/focusforge/app/ui/FocusForgeApp.kt
++++ b/app/src/main/java/com/focusforge/app/ui/FocusForgeApp.kt
+@@ -3,7 +3,6 @@
+ import androidx.compose.foundation.layout.padding
+ import androidx.compose.material.icons.Icons
+ import androidx.compose.material.icons.filled.MenuBook
+-import androidx.compose.material.icons.filled.BarChart
+ import androidx.compose.material.icons.filled.Block
+ import androidx.compose.material.icons.filled.Home
+ import androidx.compose.material.icons.filled.MoreHoriz
+@@ -37,6 +36,8 @@
+ 
+ private data class NavItem(val route: String, val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector)
+ 
++private val moreRoutes = setOf("more", "insights", "coach", "community", "settings")
++
+ @Composable
+ fun FocusForgeApp(viewModel: FocusViewModel, requestedRoute: String? = null, routeSignal: Int = 0) {
+     val state by viewModel.state.collectAsStateWithLifecycle()
+@@ -56,7 +57,6 @@
+         NavItem("focus", "Focus", Icons.Default.Timer),
+         NavItem("block", "Block", Icons.Default.Block),
+         NavItem("planner", "Plan", Icons.Default.MenuBook),
+-        NavItem("insights", "Insights", Icons.Default.BarChart),
+         NavItem("more", "More", Icons.Default.MoreHoriz)
+     )
+ 
+@@ -66,7 +66,7 @@
+                 NavigationBar {
+                     navItems.forEach { item ->
+                         NavigationBarItem(
+-                            selected = currentRoute == item.route,
++                            selected = if (item.route == "more") currentRoute in moreRoutes else currentRoute == item.route,
+                             onClick = {
+                                 navController.navigate(item.route) {
+                                     popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+--- a/app/src/main/java/com/focusforge/app/ui/screens/MoreScreen.kt
++++ b/app/src/main/java/com/focusforge/app/ui/screens/MoreScreen.kt
+@@ -4,6 +4,9 @@
+ import androidx.compose.foundation.layout.Column
+ import androidx.compose.foundation.layout.fillMaxSize
+ import androidx.compose.foundation.layout.padding
++import androidx.compose.foundation.rememberScrollState
++import androidx.compose.foundation.verticalScroll
++import androidx.compose.material.icons.filled.BarChart
+ import androidx.compose.material.icons.Icons
+ import androidx.compose.material.icons.filled.AutoAwesome
+ import androidx.compose.material.icons.filled.Groups
+@@ -20,8 +23,9 @@
+ 
+ @Composable
+ fun MoreScreen(onNavigate: (String) -> Unit) {
+-    Column(modifier = Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+-        PageHeader("More", "Your tools and account preferences.")
++    Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
++        PageHeader("More", "Insights, coaching and app preferences.")
++        MoreTile("Screen-time insights", "Review daily usage and focus progress", Icons.Default.BarChart) { onNavigate("insights") }
+         MoreTile("AI productivity coach", "A practical nudge from your progress", Icons.Default.AutoAwesome) { onNavigate("coach") }
+         MoreTile("Focus community", "Rooms, friends and rankings", Icons.Default.Groups) { onNavigate("community") }
+         MoreTile("Settings and permissions", "Manage Android access and app preferences", Icons.Default.Settings) { onNavigate("settings") }
+--- a/app/src/main/java/com/focusforge/app/ui/screens/FocusScreen.kt
++++ b/app/src/main/java/com/focusforge/app/ui/screens/FocusScreen.kt
+@@ -1,5 +1,7 @@
+ package com.focusforge.app.ui.screens
+ 
++import androidx.compose.foundation.rememberScrollState
++import androidx.compose.foundation.verticalScroll
+ import androidx.compose.foundation.layout.Arrangement
+ import androidx.compose.foundation.layout.Column
+ import androidx.compose.foundation.layout.Row
+@@ -42,7 +44,7 @@
+     val seconds = state.timerRemainingSeconds % 60
+ 
+     Column(
+-        modifier = Modifier.fillMaxSize().padding(20.dp),
++        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
+         verticalArrangement = Arrangement.spacedBy(18.dp),
+         horizontalAlignment = Alignment.CenterHorizontally
+     ) {
+--- a/app/build.gradle.kts
++++ b/app/build.gradle.kts
+@@ -26,8 +26,8 @@
+         applicationId = "com.focusforge.app"
+         minSdk = 26
+         targetSdk = 36
+-        versionCode = 6
+-        versionName = "0.6.0"
++        versionCode = 7
++        versionName = "0.7.0"
+ 
+         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+         buildConfigField("String", "SUPABASE_URL", quotedBuildConfig("SUPABASE_URL"))
+--- a/FEATURE_STATUS.md
++++ b/FEATURE_STATUS.md
+@@ -1,8 +1,9 @@
+-# FocusForge — Feature status 0.6.0
++# FocusForge — Feature status 0.7.0
+ 
+ | Area | Status | Notes |
+ |---|---|---|
+ | Welcome / first launch | Implemented | Persisted onboarding completion |
++| Phone navigation / compact-screen layout | Improved in 0.7.0 | Five primary tabs; Insights remains one tap away in More; Focus and More screens scroll on short displays |
+ | Green/black study UI | Implemented in source | Global Material 3 theme, updated blocker/settings surfaces and green blocking overlay |
+ | Home dashboard | Implemented | Focus time, screen time in hours, streak and distraction summary |
+ | Installed-app discovery | Implemented | Scans launchable apps automatically |
+--- README.md
++++ README.md
+@@ -1,6 +1,12 @@
+-# FocusForge Android 0.6.0 — Green Study Edition
++# FocusForge Android 0.7.0 — Green Study Edition
+ 
+ FocusForge is a native Android focus and digital-wellbeing app built with Kotlin and Jetpack Compose. The interface uses a minimalist green-and-black study theme.
++
++## What changed in 0.7.0
++
++- Primary phone navigation reduced from six crowded tabs to five: Home, Focus, Block, Plan and More.
++- Screen-time insights remain directly accessible from the More screen, alongside coaching, community and settings.
++- Focus and More screens now scroll vertically on compact devices and shorter displays.
+ 
+ ## What changed in 0.6.0
+ 
+@@ -53,7 +59,7 @@
+ ## Verification status
+ 
+ - Local deterministic stress verification: 1,000 cycles and 19,000 assertions across app-block policy, payment/YouTube protection, domain blocking, education-domain allow behaviour and Shorts-vs-lecture detection.
+-- Android Gradle build and unit tests: run by the GitHub Actions workflow for this release.
++- Android Gradle build and unit tests: run by the GitHub Actions workflow for each release candidate; the 0.7.0 phone-navigation and compact-screen changes also require emulator and physical-device review.
+ - Physical-device validation: still required for actual Instagram/app overlays, the exact YouTube Shorts UI on the installed YouTube build, VPN DNS behaviour and OEM battery restrictions. Automated logic tests cannot substitute for this real-device check.
+ 
+ ## Privacy
