@@ -258,8 +258,12 @@ def main() -> None:
     }
     for label in NAV_LABELS:
         x, y = coordinates[label]
-        command = f"for i in $(seq 1 200); do input tap {x} {y}; sleep 0.025; done"
-        subprocess.run(["adb", "shell", "sh", "-c", command], check=True, timeout=90)
+        # adb shell joins arguments into one remote command string. Passing "sh -c"
+        # as separate arguments makes Android's shell parse the loop incorrectly
+        # (it treats "for" as the complete -c script and then errors at "do").
+        # Send the bounded loop as one remote command; avoid relying on external seq.
+        command = f"i=0; while [ $i -lt 200 ]; do input tap {x} {y}; sleep 0.025; i=$((i + 1)); done"
+        subprocess.run(["adb", "shell", command], check=True, timeout=90)
         expected = destination_expectations[label]
         wait_for_label(expected, timeout=15)
         capture(f"nav-stress-{label.lower()}")
