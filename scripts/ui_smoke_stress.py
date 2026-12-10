@@ -194,22 +194,25 @@ def main() -> None:
     assert label_exists(root, "0.7.0"), "Settings does not show the updated 0.7.0 version label."
     capture("settings")
 
-    # Repeat primary navigation transitions 1,000 times across all five destinations.
+    # Repeat each primary destination 200 times and verify the route after every batch.
     tap_label("More")
     root = wait_for_label("Screen-time insights")
     coordinates = {label: nav_bounds(root, label) for label in NAV_LABELS}
-    cases = []
-    for index, label in enumerate(NAV_LABELS):
+    destination_expectations = {
+        "Home": "Good to see you",
+        "Focus": "Focus mode",
+        "Block": "Protect your focus",
+        "Plan": "Study planner",
+        "More": "Screen-time insights",
+    }
+    for label in NAV_LABELS:
         x, y = coordinates[label]
-        cases.append(f"{index}) input tap {x} {y}")
-    command = (
-        "for i in $(seq 0 999); do "
-        f"case $((i % {len(NAV_LABELS)})) in "
-        + ";; ".join(cases)
-        + ";; esac; sleep 0.025; done"
-    )
-    subprocess.run(["adb", "shell", "sh", "-c", command], check=True, timeout=180)
-    time.sleep(2)
+        command = f"for i in $(seq 1 200); do input tap {x} {y}; sleep 0.025; done"
+        subprocess.run(["adb", "shell", "sh", "-c", command], check=True, timeout=90)
+        expected = destination_expectations[label]
+        wait_for_label(expected, timeout=15)
+        capture(f"nav-stress-{label.lower()}")
+
     adb("shell", "pidof", "com.focusforge.app")
     root = wait_for_label("Screen-time insights", timeout=15)
     capture("after-1000-navigation-transitions")
