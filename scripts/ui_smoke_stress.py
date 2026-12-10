@@ -155,11 +155,16 @@ def assert_control_above_navigation(root: ET.Element, label: str) -> None:
     if not candidates:
         raise AssertionError(f"Focus action {label!r} is missing from the UI hierarchy.")
 
+    screen_bottom = max(
+        (bounds[3] for node in root.iter() if (bounds := parse_bounds(node)) is not None),
+        default=0
+    )
     nav_tops = [
         bounds[1]
         for node in root.iter()
         if node.attrib.get("text", "").strip() in NAV_LABELS
         if (bounds := parse_bounds(node)) is not None
+        if bounds[1] >= screen_bottom * 0.72
     ]
     if not nav_tops:
         raise AssertionError("Primary bottom navigation is missing from the Focus screen.")
