@@ -1,8 +1,6 @@
 --- a/app/src/main/java/com/focusforge/app/ui/screens/SettingsScreen.kt
 +++ b/app/src/main/java/com/focusforge/app/ui/screens/SettingsScreen.kt
-@@ -128,7 +128,7 @@
- 
+@@ -131,2 +131,2 @@
              Text("Application", fontWeight = FontWeight.SemiBold)
 -            Text("FocusForge · 0.6.0 · Green Study Edition", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
 +            Text("FocusForge · 0.7.0 · Green Study Edition", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
-             Text("Package: \${BuildConfig.APPLICATION_ID}", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
