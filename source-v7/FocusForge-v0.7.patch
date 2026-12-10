@@ -103,8 +103,8 @@
  | Green/black study UI | Implemented in source | Global Material 3 theme, updated blocker/settings surfaces and green blocking overlay |
  | Home dashboard | Implemented | Focus time, screen time in hours, streak and distraction summary |
  | Installed-app discovery | Implemented | Scans launchable apps automatically |
---- README.md
-+++ README.md
+--- a/README.md
++++ b/README.md
 @@ -1,6 +1,12 @@
 -# FocusForge Android 0.6.0 — Green Study Edition
 +# FocusForge Android 0.7.0 — Green Study Edition
