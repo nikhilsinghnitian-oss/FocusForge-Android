@@ -1,0 +1,69 @@
+--- a/app/src/main/java/com/focusforge/app/ui/screens/HomeScreen.kt
++++ b/app/src/main/java/com/focusforge/app/ui/screens/HomeScreen.kt
+@@ -75,7 +75,7 @@
+             Row(verticalAlignment = Alignment.CenterVertically) {
+                 Column(modifier = Modifier.weight(1f)) {
+                     Text("Distraction shield", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+-                    Text("$activeBlocked apps protected · $distractingApps found", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
++                    Text("$activeBlocked apps on your block list · $distractingApps distractions found", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                 }
+                 Icon(Icons.Default.Block, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
+             }
+--- a/app/src/main/java/com/focusforge/app/ui/screens/InsightsScreen.kt
++++ b/app/src/main/java/com/focusforge/app/ui/screens/InsightsScreen.kt
+@@ -46,7 +46,7 @@
+                 "Your insights",
+                 "A clear look at your day.",
+-                trailing = { Button(onClick = onRefresh) { androidx.compose.material3.Icon(Icons.Default.Refresh, null) } }
++                trailing = { Button(onClick = onRefresh) { androidx.compose.material3.Icon(Icons.Default.Refresh, contentDescription = "Refresh insights") } }
+             )
+         }
+         item {
+@@ -58,22 +58,31 @@
+         item {
+             ForgeCard {
+                 Text("Focus this week", fontWeight = FontWeight.SemiBold)
+-                Row(
+-                    modifier = Modifier.fillMaxWidth().height(142.dp).padding(top = 18.dp),
+-                    horizontalArrangement = Arrangement.spacedBy(9.dp),
+-                    verticalAlignment = Alignment.Bottom
+-                ) {
+-                    state.weeklyFocus.forEach { day ->
+-                        val heightFraction = (day.minutes.toFloat() / maxHours).coerceIn(0f, 1f)
+-                        Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom) {
+-                            Text(if (day.minutes == 0) "" else formatMinutesAsHours(day.minutes), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+-                            Box(
+-                                modifier = Modifier
+-                                    .fillMaxWidth()
+-                                    .height((78f * heightFraction).coerceAtLeast(5f).dp)
+-                                    .background(MaterialTheme.colorScheme.primary, MaterialTheme.shapes.small)
+-                            )
+-                            Text(day.date.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault()), style = MaterialTheme.typography.labelSmall)
++                if (state.weeklyFocus.none { it.minutes > 0 }) {
++                    Text(
++                        "No focus sessions this week yet. Complete a session to see your progress here.",
++                        style = MaterialTheme.typography.bodySmall,
++                        color = MaterialTheme.colorScheme.onSurfaceVariant,
++                        modifier = Modifier.padding(vertical = 22.dp)
++                    )
++                } else {
++                    Row(
++                        modifier = Modifier.fillMaxWidth().height(142.dp).padding(top = 18.dp),
++                        horizontalArrangement = Arrangement.spacedBy(9.dp),
++                        verticalAlignment = Alignment.Bottom
++                    ) {
++                        state.weeklyFocus.forEach { day ->
++                            val heightFraction = (day.minutes.toFloat() / maxHours).coerceIn(0f, 1f)
++                            Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom) {
++                                Text(if (day.minutes == 0) "" else formatMinutesAsHours(day.minutes), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
++                                Box(
++                                    modifier = Modifier
++                                        .fillMaxWidth()
++                                        .height((78f * heightFraction).coerceAtLeast(5f).dp)
++                                        .background(MaterialTheme.colorScheme.primary, MaterialTheme.shapes.small)
++                                )
++                                Text(day.date.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault()), style = MaterialTheme.typography.labelSmall)
++                            }
+                         }
+                     }
+                 }
