@@ -232,7 +232,17 @@ def main() -> None:
     tap_label("Settings and permissions")
     wait_for_label("Settings")
     root = dump_ui("settings")
-    assert label_exists(root, "0.7.0"), "Settings does not show the updated 0.7.0 version label."
+    for attempt in range(6):
+        if label_exists(root, "0.7.0"):
+            break
+        adb("shell", "input", "swipe", "360", "1050", "360", "320", "450")
+        time.sleep(0.3)
+        root = dump_ui(f"settings-scroll-{attempt + 1}")
+    assert label_exists(root, "0.7.0"), (
+        "Settings does not show the updated 0.7.0 version label after scrolling: "
+        + str(sorted({node_text(node) for node in root.iter() if node_text(node)}))
+    )
+    assert label_exists(root, "Refresh permission status"), "Settings permission refresh action is missing."
     capture("settings")
 
     # Repeat each primary destination 200 times and verify the route after every batch.
