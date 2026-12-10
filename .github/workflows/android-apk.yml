@@ -137,6 +137,25 @@ jobs:
           grep -q 'gradlePluginPortal()' FocusForgeAndroid/settings.gradle.kts
           grep -q 'id("org.jetbrains.kotlin.plugin.compose") version "2.4.10" apply false' FocusForgeAndroid/build.gradle.kts
 
+      - name: Diagnose Kotlin Compose plugin repository access
+        shell: bash
+        run: |
+          set -uo pipefail
+          marker_url="https://plugins.gradle.org/m2/org/jetbrains/kotlin/plugin/compose/org.jetbrains.kotlin.plugin.compose.gradle.plugin/2.4.10/org.jetbrains.kotlin.plugin.compose.gradle.plugin-2.4.10.pom"
+          module_url="https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/compose-compiler-gradle-plugin/2.4.10/compose-compiler-gradle-plugin-2.4.10.pom"
+          for entry in "plugin-marker|$marker_url" "implementation-module|$module_url"; do
+            label="${entry%%|*}"
+            url="${entry#*|}"
+            echo "Checking $label"
+            code="$(curl --location --silent --show-error --output "/tmp/$label.pom" --write-out '%{http_code}' --connect-timeout 15 --max-time 45 "$url" || true)"
+            echo "$label HTTP status: ${code:-curl-failed}"
+            if [ -s "/tmp/$label.pom" ]; then
+              echo "$label downloaded bytes: $(wc -c < "/tmp/$label.pom")"
+              head -c 120 "/tmp/$label.pom" || true
+              echo
+            fi
+          done
+
       - name: Reset More tab to its root hub
         shell: bash
         run: |
