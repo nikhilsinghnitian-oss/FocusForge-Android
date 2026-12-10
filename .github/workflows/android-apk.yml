@@ -168,6 +168,8 @@ jobs:
           adb shell settings put global window_animation_scale 0
           adb shell settings put global transition_animation_scale 0
           adb shell settings put global animator_duration_scale 0
+          adb shell wm size 720x1280
+          adb shell wm density 320
           adb install -r FocusForgeAndroid/app/build/outputs/apk/debug/app-debug.apk
           adb shell am start -n com.focusforge.app/.MainActivity
           sleep 8
@@ -193,6 +195,12 @@ jobs:
           assert labels, "No accessible UI labels were exposed by the first screen."
           print(f"UI launch smoke passed; screenshot bytes={png.stat().st_size}; labels={len(labels)}")
           PY
+
+      - name: Exercise FocusForge UI flows and 1,000 navigation transitions
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/ui_smoke_stress.py
 
       - name: Run 1,000-cycle regression tests
         shell: bash
