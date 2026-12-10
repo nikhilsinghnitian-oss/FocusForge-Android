@@ -140,12 +140,12 @@ jobs:
           printf 'no\n' | avdmanager create avd --name focusforge-ci --package "system-images;android-35;google_apis;x86_64" --device "pixel_2"
           $ANDROID_SDK_ROOT/emulator/emulator -avd focusforge-ci -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 2048 > /tmp/focusforge-emulator.log 2>&1 &
           echo $! > /tmp/focusforge-emulator.pid
-          adb wait-for-device
+          if ! timeout 240 adb wait-for-device; then cat /tmp/focusforge-emulator.log; adb devices -l; exit 1; fi
           for attempt in $(seq 1 90); do
             if [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ]; then break; fi
             sleep 2
           done
-          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1"
+          if [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" != "1" ]; then cat /tmp/focusforge-emulator.log; adb devices -l; exit 1; fi
           adb shell settings put global window_animation_scale 0
           adb shell settings put global transition_animation_scale 0
           adb shell settings put global animator_duration_scale 0
