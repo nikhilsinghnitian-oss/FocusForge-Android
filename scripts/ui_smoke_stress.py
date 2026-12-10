@@ -277,7 +277,7 @@ def main() -> None:
         text=True,
         timeout=240,
     )
-    match = re.search(r"NAV_TAPS=(\\d+)", result.stdout)
+    match = re.search(r"NAV_TAPS=(\d+)", result.stdout)
     assert match and int(match.group(1)) == 1_000, (
         "Expected exactly 1,000 alternating navigation taps; "
         f"shell output was: {result.stdout!r}"
@@ -287,12 +287,14 @@ def main() -> None:
     root = wait_for_label(destination_expectations["More"], timeout=15)
     capture("after-1000-navigation-transitions")
     for label, expected in destination_expectations.items():
-        tap_label(label)
+        x, y = coordinates[label]
+        adb("shell", "input", "tap", str(x), str(y))
         wait_for_label(expected, timeout=15)
         capture(f"nav-stress-{label.lower()}")
 
     adb("shell", "pidof", "com.focusforge.app")
-    tap_label("More")
+    more_x, more_y = coordinates["More"]
+    adb("shell", "input", "tap", str(more_x), str(more_y))
     wait_for_label(destination_expectations["More"], timeout=15)
 
     summary = [
