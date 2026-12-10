@@ -140,6 +140,36 @@ def nav_bounds(root: ET.Element, label: str) -> tuple[int, int]:
     return (x1 + x2) // 2, (y1 + y2) // 2
 
 
+def assert_control_above_navigation(root: ET.Element, label: str) -> None:
+    candidates: list[tuple[int, int, tuple[int, int, int, int]]] = []
+    for node in root.iter():
+        if label not in node_text(node):
+            continue
+        bounds = parse_bounds(node)
+        if not bounds:
+            continue
+        x1, y1, x2, y2 = bounds
+        area = max(0, x2 - x1) * max(0, y2 - y1)
+        clickable = 1 if node.attrib.get("clickable") == "true" else 0
+        candidates.append((clickable, area, bounds))
+    if not candidates:
+        raise AssertionError(f"Focus action {label!r} is missing from the UI hierarchy.")
+
+    nav_tops = [
+        bounds[1]
+        for node in root.iter()
+        if node.attrib.get("text", "").strip() in NAV_LABELS
+        if (bounds := parse_bounds(node)) is not None
+    ]
+    if not nav_tops:
+        raise AssertionError("Primary bottom navigation is missing from the Focus screen.")
+    _, _, target = max(candidates, key=lambda item: (item[0], item[1]))
+    assert target[3] < min(nav_tops), (
+        f"{label!r} is overlapped by the bottom navigation: "
+        f"action={target}, nav_top={min(nav_tops)}"
+    )
+
+
 def main() -> None:
     ARTIFACTS.mkdir(parents=True, exist_ok=True)
     adb("shell", "am", "force-stop", "com.focusforge.app")
@@ -160,12 +190,8 @@ def main() -> None:
 
     # Focus timer controls: start -> pause -> resume -> end.
     root = verify_screen("Focus", "Focus mode", "focus")
-    assert any(node.attrib.get("scrollable") == "true" for node in root.iter()), "Focus screen is not exposed as vertically scrollable."
-    try:
-        tap_label("Begin session", timeout=3.0)
-    except AssertionError:
-        adb("shell", "input", "swipe", "360", "560", "360", "250", "350")
-        tap_label("Begin session")
+    assert_control_above_navigation(root, "Begin session")
+    tap_label("Begin session")
     wait_for_label("IN SESSION")
     tap_label("Pause")
     wait_for_label("PAUSED")
@@ -180,7 +206,9 @@ def main() -> None:
     verify_screen("Plan", "Study planner", "planner")
 
     root = verify_screen("More", "Screen-time insights", "more")
-    assert any(node.attrib.get("scrollable") == "true" for node in root.iter()), "More screen is not exposed as vertically scrollable."
+    for visible_tile in ("Screen-time insights", "AI productivity coach", "Focus community", "Settings and permissions"):
+        assert label_exists(root, visible_tile), f"More screen tile is missing or clipped: {visible_tile}"
+    assert_control_above_navigation(root, "Settings and permissions")
     tap_label("Screen-time insights")
     root = wait_for_label("Your insights")
     capture("insights")
