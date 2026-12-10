@@ -96,6 +96,13 @@ jobs:
           ! grep -q 'android.permission.BIND_VPN_SERVICE' FocusForgeAndroid/app/src/main/AndroidManifest.xml
           ! grep -q 'android.permission.BIND_ACCESSIBILITY_SERVICE' FocusForgeAndroid/app/src/main/AndroidManifest.xml
 
+      - name: Apply FocusForge 0.5.1 usage settings fix
+        shell: bash
+        run: |
+          set -euo pipefail
+          patch --batch --forward -p1 -d FocusForgeAndroid < source-v5/FocusForge-v0.5.1-usage-settings.patch
+          grep -q 'fun openUsageSettings(context: Context)' FocusForgeAndroid/app/src/main/java/com/focusforge/app/platform/AndroidPermissions.kt
+
       - name: Configure Android SDK path
         shell: bash
         run: |
