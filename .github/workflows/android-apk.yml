@@ -127,13 +127,15 @@ jobs:
           grep -q 'oneThousandProgressAndTimeFormattingCyclesStayStable' FocusForgeAndroid/app/src/test/java/com/focusforge/app/StressRegressionTest.kt
           grep -q '40,000 assertions' FocusForgeAndroid/README.md
 
-      - name: Resolve Compose compiler directly from its published module
+      - name: Use standard Kotlin Compose plugin marker
         shell: bash
         run: |
           set -euo pipefail
-          patch --batch --forward -p1 -d FocusForgeAndroid < source-v7/FocusForge-v0.7-plugin-resolution.patch
-          grep -q 'useModule("org.jetbrains.kotlin:compose-compiler-gradle-plugin:' FocusForgeAndroid/settings.gradle.kts
-          grep -q 'requested.version' FocusForgeAndroid/settings.gradle.kts
+          # Resolve the published Gradle plugin marker from gradlePluginPortal().
+          # Do not rewrite it to the implementation module with useModule().
+          ! grep -q 'useModule("org.jetbrains.kotlin:compose-compiler-gradle-plugin:' FocusForgeAndroid/settings.gradle.kts
+          grep -q 'gradlePluginPortal()' FocusForgeAndroid/settings.gradle.kts
+          grep -q 'id("org.jetbrains.kotlin.plugin.compose") version "2.4.10" apply false' FocusForgeAndroid/build.gradle.kts
 
       - name: Reset More tab to its root hub
         shell: bash
