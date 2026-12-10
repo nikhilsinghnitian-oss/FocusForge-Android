@@ -63,7 +63,7 @@
 +    }
 +
 +    @Test
-+    fun oneThousandProgressAndTimerDisplayCyclesStayStable() {
++    fun oneThousandProgressAndTimeFormattingCyclesStayStable() {
 +        val today = LocalDate.parse("2026-12-10")
 +        repeat(1_000) { cycle ->
 +            assertEquals("Same-day focus must not double-increment streak in cycle $cycle", 4, GamificationRules.nextStreak(4, today.toString(), today))
