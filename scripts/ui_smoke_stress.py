@@ -92,7 +92,6 @@ def tap_label(label: str, timeout: float = 10.0) -> None:
 
 def capture(name: str) -> ET.Element:
     ARTIFACTS.mkdir(parents=True, exist_ok=True)
-    adb("exec-out", "screencap", "-p", timeout=30)
     image = subprocess.run(
         ["adb", "exec-out", "screencap", "-p"],
         check=True,
@@ -112,6 +111,8 @@ def verify_screen(route_label: str, expected: str, image_name: str) -> ET.Elemen
 
 
 def nav_bounds(root: ET.Element, label: str) -> tuple[int, int]:
+    all_bounds = [parse_bounds(node) for node in root.iter()]
+    screen_bottom = max((bounds[3] for bounds in all_bounds if bounds), default=0)
     candidates: list[tuple[int, int, tuple[int, int, int, int]]] = []
     for node in root.iter():
         if node_text(node).strip() != label:
@@ -120,6 +121,8 @@ def nav_bounds(root: ET.Element, label: str) -> tuple[int, int]:
         if not bounds:
             continue
         x1, y1, x2, y2 = bounds
+        if screen_bottom and y1 < screen_bottom * 0.72:
+            continue
         area = max(0, x2 - x1) * max(0, y2 - y1)
         clickable = 1 if node.attrib.get("clickable") == "true" else 0
         candidates.append((clickable, area, bounds))
