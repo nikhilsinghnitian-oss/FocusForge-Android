@@ -9,14 +9,14 @@ on:
       - ".github/workflows/android-apk.yml"
       - "source-v3/**"
       - "source-v4/**"
-      - "source-v5/**"
+      - "source-v6/**"
 
 permissions:
   contents: read
 
 jobs:
   build:
-    name: Assemble debug APK
+    name: Assemble and verify FocusForge v0.6
     runs-on: ubuntu-24.04
     timeout-minutes: 45
 
@@ -72,7 +72,7 @@ jobs:
           patch --batch --forward -p1 -d FocusForgeAndroid < source-v3/accessibility-resource-fix.patch
           grep -q 'focusforge_accessibility_service_description' FocusForgeAndroid/app/src/main/res/values/strings.xml
 
-      - name: Apply FocusForge 0.4 update
+      - name: Apply FocusForge 0.4 blocker-capable base
         shell: bash
         run: |
           set -euo pipefail
@@ -81,32 +81,34 @@ jobs:
           xz --decompress --stdout /tmp/focusforge-v0.4.patch.xz | patch --batch --forward -p1 -d FocusForgeAndroid
           grep -q 'versionName = "0.4.0"' FocusForgeAndroid/app/build.gradle.kts
 
-      - name: Apply FocusForge 0.5 payment-safe update
+      - name: Apply FocusForge 0.6 green study and safety update
         shell: bash
         run: |
           set -euo pipefail
-          cat source-v5/FocusForge-v0.5.patch.xz.b64.part* | base64 --decode > /tmp/focusforge-v0.5.patch.xz
-          echo "9397a56ebac0e4218fcce1dc788eaf39361a2e82a2812b7cc69e96b2e255098c  /tmp/focusforge-v0.5.patch.xz" | sha256sum --check
-          xz --decompress --stdout /tmp/focusforge-v0.5.patch.xz | patch --batch --forward -p1 -d FocusForgeAndroid
-          grep -q 'versionName = "0.5.0"' FocusForgeAndroid/app/build.gradle.kts
-          ! grep -q 'android:name=".platform.AppBlockAccessibilityService"' FocusForgeAndroid/app/src/main/AndroidManifest.xml
-          ! grep -q 'android.permission.SYSTEM_ALERT_WINDOW' FocusForgeAndroid/app/src/main/AndroidManifest.xml
-          ! grep -q 'AppBlockAccessibilityService' FocusForgeAndroid/app/src/main/AndroidManifest.xml
-          ! grep -q 'WebsiteBlockVpnService' FocusForgeAndroid/app/src/main/AndroidManifest.xml
-          ! grep -q 'android.permission.BIND_VPN_SERVICE' FocusForgeAndroid/app/src/main/AndroidManifest.xml
-          ! grep -q 'android.permission.BIND_ACCESSIBILITY_SERVICE' FocusForgeAndroid/app/src/main/AndroidManifest.xml
-
-      - name: Apply FocusForge 0.5.1 usage settings fix
-        shell: bash
-        run: |
-          set -euo pipefail
-          patch --batch --forward -p1 -d FocusForgeAndroid < source-v5/FocusForge-v0.5.1-usage-settings.patch
-          grep -q 'fun openUsageSettings(context: Context)' FocusForgeAndroid/app/src/main/java/com/focusforge/app/platform/AndroidPermissions.kt
+          cat source-v6/FocusForge-v0.6.patch.xz.b64.part* | base64 --decode > /tmp/focusforge-v0.6.patch.xz
+          echo "74baaa69e9a73b64e59b02ab15cfdaa6f2292f0b0df155a5bdb1464e5b16ff7a  /tmp/focusforge-v0.6.patch.xz" | sha256sum --check
+          xz --decompress --stdout /tmp/focusforge-v0.6.patch.xz | patch --batch --forward -p1 -d FocusForgeAndroid
+          grep -q 'versionCode = 6' FocusForgeAndroid/app/build.gradle.kts
+          grep -q 'versionName = "0.6.0"' FocusForgeAndroid/app/build.gradle.kts
+          grep -q 'ProtectedAppPolicy' FocusForgeAndroid/app/src/main/java/com/focusforge/app/domain/BlockingRules.kt
+          grep -q 'ProtectedDomainPolicy' FocusForgeAndroid/app/src/main/java/com/focusforge/app/domain/BlockingRules.kt
+          grep -q 'YouTubeShortsDetector' FocusForgeAndroid/app/src/main/java/com/focusforge/app/platform/AppBlockAccessibilityService.kt
+          grep -q 'StressRegressionTest' FocusForgeAndroid/app/src/test/java/com/focusforge/app/StressRegressionTest.kt
+          grep -q 'AppBlockAccessibilityService' FocusForgeAndroid/app/src/main/AndroidManifest.xml
+          grep -q 'WebsiteBlockVpnService' FocusForgeAndroid/app/src/main/AndroidManifest.xml
 
       - name: Configure Android SDK path
         shell: bash
         run: |
           echo "sdk.dir=$ANDROID_SDK_ROOT" > FocusForgeAndroid/local.properties
+
+      - name: Verify patch cleanliness
+        shell: bash
+        run: |
+          set -euo pipefail
+          grep -R -nE '^(<<<<<<<|=======|>>>>>>>)' FocusForgeAndroid/app/src && exit 1 || true
+          test -s FocusForgeAndroid/app/src/main/java/com/focusforge/app/ui/theme/Theme.kt
+          grep -q '0.6.0' FocusForgeAndroid/README.md
 
       - name: Assemble debug APK
         shell: bash
@@ -114,15 +116,21 @@ jobs:
           gradle --no-daemon -p FocusForgeAndroid :app:assembleDebug
           test -s FocusForgeAndroid/app/build/outputs/apk/debug/app-debug.apk
 
-      - name: Run unit tests
+      - name: Run 1,000-cycle regression tests
         shell: bash
-        run: gradle --no-daemon -p FocusForgeAndroid :app:testDebugUnitTest
+        run: |
+          gradle --no-daemon -p FocusForgeAndroid :app:testDebugUnitTest --tests 'com.focusforge.app.StressRegressionTest'
+
+      - name: Run complete Android unit test suite
+        shell: bash
+        run: |
+          gradle --no-daemon -p FocusForgeAndroid :app:testDebugUnitTest
 
       - name: Upload debug APK
-        if: always()
+        if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: FocusForge-v0.5.0-debug-apk
+          name: FocusForge-v0.6.0-green-study-debug-apk
           path: FocusForgeAndroid/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
@@ -131,7 +139,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: FocusForge-v0.5.0-unit-test-report
+          name: FocusForge-v0.6.0-unit-test-report
           path: FocusForgeAndroid/app/build/reports/tests/testDebugUnitTest/**
           if-no-files-found: ignore
           retention-days: 14
