@@ -294,14 +294,13 @@ jobs:
         run: |
           gradle --no-daemon -p FocusForgeAndroid :app:testDebugUnitTest
 
-      - name: Upload debug APK
+      - name: Verify debug APK without publishing it
         if: success()
-        uses: actions/upload-artifact@v4
-        with:
-          name: FocusForge-v0.7.0-green-study-debug-apk
-          path: FocusForgeAndroid/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
-          retention-days: 14
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s FocusForgeAndroid/app/build/outputs/apk/debug/app-debug.apk
+          echo "Debug APK built and emulator-tested; no APK artifact or release is published by this workflow."
 
       - name: Upload unit test report
         if: always()
