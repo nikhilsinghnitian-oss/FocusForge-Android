@@ -81,6 +81,21 @@ jobs:
           xz --decompress --stdout /tmp/focusforge-v0.4.patch.xz | patch --batch --forward -p1 -d FocusForgeAndroid
           grep -q 'versionName = "0.4.0"' FocusForgeAndroid/app/build.gradle.kts
 
+      - name: Export exact v0.4 CI source baseline
+        shell: bash
+        run: |
+          set -euo pipefail
+          tar -czf /tmp/focusforge-v0.4-ci-source.tar.gz -C FocusForgeAndroid .
+          test -s /tmp/focusforge-v0.4-ci-source.tar.gz
+
+      - name: Upload exact v0.4 CI source baseline
+        uses: actions/upload-artifact@v4
+        with:
+          name: FocusForge-v0.4-ci-source-baseline
+          path: /tmp/focusforge-v0.4-ci-source.tar.gz
+          if-no-files-found: error
+          retention-days: 2
+
       - name: Apply FocusForge 0.5 payment-safe update
         shell: bash
         run: |
