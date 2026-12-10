@@ -156,7 +156,23 @@ jobs:
       - name: Assemble debug APK
         shell: bash
         run: |
-          gradle --no-daemon -p FocusForgeAndroid :app:assembleDebug
+          set -euo pipefail
+          attempt=1
+          while [ "$attempt" -le 3 ]; do
+            if gradle --no-daemon -p FocusForgeAndroid :app:assembleDebug 2>&1 | tee /tmp/focusforge-assemble.log; then
+              break
+            fi
+            if ! grep -qi "could not resolve plugin artifact" /tmp/focusforge-assemble.log; then
+              exit 1
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              echo "Compose Gradle plugin resolution failed after three attempts."
+              exit 1
+            fi
+            echo "Transient Gradle plugin repository resolution failure; retrying ($attempt/3)."
+            sleep $((attempt * 10))
+            attempt=$((attempt + 1))
+          done
           test -s FocusForgeAndroid/app/build/outputs/apk/debug/app-debug.apk
 
       - name: Launch APK on Android emulator and capture UI
