@@ -1,6 +1,6 @@
 --- a/app/src/main/java/com/focusforge/app/ui/FocusForgeApp.kt
 +++ b/app/src/main/java/com/focusforge/app/ui/FocusForgeApp.kt
-@@ -69,12 +69,21 @@
+@@ -69,10 +69,20 @@
                          NavigationBarItem(
                              selected = if (item.route == "more") currentRoute in moreRoutes else currentRoute == item.route,
                              onClick = {
