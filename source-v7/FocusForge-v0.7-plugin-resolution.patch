@@ -1,0 +1,17 @@
+--- a/settings.gradle.kts
++++ b/settings.gradle.kts
+@@ -1,7 +1,12 @@
+ pluginManagement {
+     repositories {
+         google()
+         mavenCentral()
+         gradlePluginPortal()
+     }
++    resolutionStrategy {
++        eachPlugin {
++            if (requested.id.id == "org.jetbrains.kotlin.plugin.compose") {
++                useModule("org.jetbrains.kotlin:compose-compiler-gradle-plugin:${requested.version}")
++            }
++        }
++    }
+ }
