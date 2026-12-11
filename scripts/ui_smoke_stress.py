@@ -95,6 +95,67 @@ def tap_label(label: str, timeout: float = 10.0) -> None:
     raise AssertionError(f"Could not find a tappable UI element containing {label!r}")
 
 
+def enter_text(label: str, value: str) -> None:
+    tap_label(label)
+    adb("shell", "input", "text", value)
+    time.sleep(0.25)
+
+
+def scroll_until_label(label: str, max_swipes: int = 10) -> ET.Element:
+    for _ in range(max_swipes + 1):
+        root = dump_ui()
+        if label_exists(root, label):
+            return root
+        adb("shell", "input", "swipe", "360", "950", "360", "420", "350")
+        time.sleep(0.3)
+    raise AssertionError(f"Could not scroll to UI label {label!r}")
+
+
+def set_checkable_for_row(label: str, desired: bool) -> None:
+    root = wait_for_label(label)
+    label_node = next((node for node in root.iter() if node.attrib.get("text", "").strip() == label), None)
+    if label_node is None:
+        raise AssertionError(f"Could not find row label {label!r}")
+    label_bounds = parse_bounds(label_node)
+    if label_bounds is None:
+        raise AssertionError(f"Row label {label!r} has no screen bounds")
+    label_y = (label_bounds[1] + label_bounds[3]) // 2
+    controls = []
+    for node in root.iter():
+        if node.attrib.get("checkable") != "true" or node.attrib.get("enabled") != "true":
+            continue
+        bounds = parse_bounds(node)
+        if bounds and bounds[1] <= label_y <= bounds[3]:
+            controls.append((node, bounds))
+    if len(controls) != 1:
+        raise AssertionError(
+            f"Expected one checkable control on row {label!r}, found {len(controls)}"
+        )
+    node, bounds = controls[0]
+    current = node.attrib.get("checked") == "true"
+    if current != desired:
+        x1, y1, x2, y2 = bounds
+        adb("shell", "input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2))
+        time.sleep(0.4)
+    verified = dump_ui()
+    verified_label = next((n for n in verified.iter() if n.attrib.get("text", "").strip() == label), None)
+    if verified_label is None:
+        raise AssertionError(f"Row {label!r} disappeared after changing its control")
+    verified_bounds = parse_bounds(verified_label)
+    if verified_bounds is None:
+        raise AssertionError(f"Row label {label!r} lost its screen bounds")
+    verified_y = (verified_bounds[1] + verified_bounds[3]) // 2
+    verified_controls = [
+        n for n in verified.iter()
+        if n.attrib.get("checkable") == "true"
+        and (bounds := parse_bounds(n)) is not None
+        and bounds[1] <= verified_y <= bounds[3]
+    ]
+    assert len(verified_controls) == 1 and (verified_controls[0].attrib.get("checked") == "true") == desired, (
+        f"Control for {label!r} did not reach checked={desired}"
+    )
+
+
 def capture(name: str) -> ET.Element:
     ARTIFACTS.mkdir(parents=True, exist_ok=True)
     image = subprocess.run(
@@ -207,8 +268,54 @@ def main() -> None:
     capture("focus-timer-ready")
 
     # Verify each main destination and every secondary destination reachable from More.
-    verify_screen("Block", "Protect your focus", "block")
-    verify_screen("Plan", "Study planner", "planner")
+    root = verify_screen("Block", "Protect your focus", "block")
+
+    # Exercise the Shorts preference without granting Accessibility in CI.
+    set_checkable_for_row("YouTube Shorts", True)
+    set_checkable_for_row("YouTube Shorts", False)
+
+    # Start and immediately end Strict Mode to verify both state transitions.
+    scroll_until_label("30 min")
+    tap_label("30 min")
+    root = wait_for_label("End Strict Mode")
+    assert label_exists(root, "ON"), "Strict Mode did not show its active state."
+    tap_label("End Strict Mode")
+    wait_for_label("30 min")
+
+    # Exercise website-rule persistence and the non-blockable YouTube safeguard.
+    scroll_until_label("Add a website")
+    enter_text("Add a website", "example.org")
+    adb("shell", "input", "keyevent", "4")
+    tap_label("Add domain")
+    wait_for_label("example.org")
+    tap_label("Remove example.org")
+    scroll_until_label("Add a website")
+    assert not label_exists(dump_ui(), "example.org"), "Removed test domain is still visible."
+
+    enter_text("Add a website", "youtube.com")
+    adb("shell", "input", "keyevent", "4")
+    tap_label("Add domain")
+    root = wait_for_label("YouTube study and video domains are protected")
+    assert not label_exists(root, "youtube.com"), "YouTube was incorrectly added to blocked domains."
+
+    # Exercise planner create -> mark done -> delete, with the UI returning to empty state.
+    root = verify_screen("Plan", "Study planner", "planner")
+    assert label_exists(root, "No tasks yet"), "Planner should start empty in a clean emulator."
+    enter_text("What will you study?", "FocusForge_UI_smoke")
+    adb("shell", "input", "keyevent", "4")
+    enter_text("Subject (optional)", "Mathematics")
+    adb("shell", "input", "keyevent", "4")
+    tap_label("Add to today's plan")
+    root = wait_for_label("FocusForge_UI_smoke")
+    assert label_exists(root, "Mathematics"), "Planner did not retain the task subject."
+    assert label_exists(root, "0/1 done"), "Planner task count did not update after creation."
+    set_checkable_for_row("FocusForge_UI_smoke", True)
+    root = wait_for_label("1/1 done")
+    assert label_exists(root, "FocusForge_UI_smoke"), "Completed task disappeared unexpectedly."
+    tap_label("Delete task")
+    wait_for_label("No tasks yet")
+    root = dump_ui()
+    assert label_exists(root, "0/0 done"), "Planner did not return to an empty task count."
 
     root = verify_screen("More", "Screen-time insights", "more")
     for visible_tile in ("Screen-time insights", "AI productivity coach", "Focus community", "Settings and permissions"):
@@ -299,7 +406,7 @@ def main() -> None:
 
     summary = [
         "FocusForge emulator UI smoke passed.",
-        "Verified onboarding, Home, Focus timer start/pause/resume/end, Block, Plan, More, Insights, Coach, Community and Settings.",
+        "Verified onboarding, Home, Focus timer start/pause/resume/end, Shorts preference toggle, Strict Mode start/end, blocked-domain add/remove, YouTube domain protection, Planner create/complete/delete, More, Insights, Coach, Community and Settings.",
         "Verified five primary tabs and vertical-scroll semantics on Focus and More.",
         "Completed 1,000 alternating primary-navigation transitions (200 complete rounds across five tabs).",
         "Process remained alive and returned to the More hub after the stress sequence.",
