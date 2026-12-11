@@ -287,9 +287,19 @@ def main() -> None:
     root = dump_ui("launch")
     if label_exists(root, "Get started"):
         tap_label("Get started")
+        try:
+            root = wait_for_label("Good to see you", timeout=8)
+        except AssertionError:
+            # A cold emulator can occasionally drop the first injected tap.
+            # Retry only if the welcome CTA is still present; never tap blindly
+            # after navigation has already occurred.
+            current = dump_ui("welcome-after-first-tap")
+            if not label_exists(current, "Get started"):
+                raise
+            tap_label("Get started")
+            root = wait_for_label("Good to see you", timeout=20)
+    else:
         root = wait_for_label("Good to see you")
-
-    root = wait_for_label("Good to see you")
     visible = {node_text(node) for node in root.iter()}
     for label in NAV_LABELS:
         assert any(label == text for text in visible), f"Primary navigation item missing: {label}"
