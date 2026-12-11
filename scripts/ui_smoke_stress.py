@@ -96,9 +96,41 @@ def tap_label(label: str, timeout: float = 10.0) -> None:
 
 
 def enter_text(label: str, value: str) -> None:
-    tap_label(label)
+    # Compose exposes OutlinedTextField labels as separate TextView nodes.
+    # Tap the associated EditText bounds, not the floating label itself.
+    root = scroll_until_label(label)
+    parents = {child: parent for parent in root.iter() for child in parent}
+    label_node = next(
+        (node for node in root.iter() if node.attrib.get("text", "").strip() == label),
+        None,
+    )
+    if label_node is None:
+        raise AssertionError(f"Could not locate text-field label {label!r}")
+
+    field_node = label_node
+    while field_node is not None and field_node.attrib.get("class") != "android.widget.EditText":
+        field_node = parents.get(field_node)
+    if field_node is None:
+        raise AssertionError(
+            f"Label {label!r} is not associated with an editable Android text field."
+        )
+
+    bounds = parse_bounds(field_node)
+    if bounds is None:
+        raise AssertionError(f"Text field for {label!r} has no screen bounds.")
+    x1, y1, x2, y2 = bounds
+    adb("shell", "input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2))
     adb("shell", "input", "text", value)
     time.sleep(0.25)
+
+    # Confirm that Android accepted the typed value before hiding the keyboard
+    # or pressing the form's submit button.
+    typed = dump_ui()
+    if not label_exists(typed, value):
+        capture(f"input-debug-{re.sub(r'[^a-z0-9]+', '-', label.lower()).strip('-')}")
+        raise AssertionError(
+            f"Typing {value!r} into {label!r} did not update the visible text field."
+        )
 
 
 def scroll_until_label(label: str, max_swipes: int = 10) -> ET.Element:
