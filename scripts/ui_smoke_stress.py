@@ -95,10 +95,20 @@ def tap_label(label: str, timeout: float = 10.0) -> None:
     raise AssertionError(f"Could not find a tappable UI element containing {label!r}")
 
 
-def enter_text(label: str, value: str) -> None:
+def scroll_up_until_label(label: str, max_swipes: int = 10) -> ET.Element:
+    for _ in range(max_swipes + 1):
+        root = dump_ui()
+        if label_exists(root, label):
+            return root
+        adb("shell", "input", "swipe", "360", "420", "360", "950", "350")
+        time.sleep(0.3)
+    raise AssertionError(f"Could not scroll up to UI label {label!r}")
+
+
+def enter_text(label: str, value: str, *, scroll_up: bool = False) -> None:
     # Compose exposes OutlinedTextField labels as separate TextView nodes.
     # Tap the associated EditText bounds, not the floating label itself.
-    root = scroll_until_label(label)
+    root = scroll_up_until_label(label) if scroll_up else scroll_until_label(label)
     parents = {child: parent for parent in root.iter() for child in parent}
     label_node = next(
         (node for node in root.iter() if node.attrib.get("text", "").strip() == label),
@@ -329,9 +339,7 @@ def main() -> None:
             break
         time.sleep(0.25)
     assert removed, "Removed test domain is still visible."
-    scroll_until_label("Add a website")
-
-    enter_text("Add a website", "youtube.com")
+    enter_text("Add a website", "youtube.com", scroll_up=True)
     adb("shell", "input", "keyevent", "4")
     tap_label("Add domain")
     root = wait_for_label("YouTube study and video domains are protected")
