@@ -342,7 +342,9 @@ def main() -> None:
     enter_text("Add a website", "youtube.com", scroll_up=True)
     adb("shell", "input", "keyevent", "4")
     tap_label("Add domain")
-    root = wait_for_label("YouTube study and video domains are protected")
+    # Validation feedback is rendered below the website form within the
+    # scrollable card, so scroll to it before checking the visible hierarchy.
+    root = scroll_until_label("YouTube study and video domains are protected")
     assert not label_exists(root, "youtube.com"), "YouTube was incorrectly added to blocked domains."
 
     # Exercise planner create -> mark done -> delete, with the UI returning to empty state.
