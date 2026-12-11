@@ -319,10 +319,17 @@ def main() -> None:
     enter_text("Add a website", "example.org")
     adb("shell", "input", "keyevent", "4")
     tap_label("Add domain")
-    wait_for_label("example.org")
+    # The domain list may be below the currently visible portion of the card.
+    scroll_until_label("example.org")
     tap_label("Remove example.org")
+    removed = False
+    for _ in range(12):
+        if not label_exists(dump_ui(), "example.org"):
+            removed = True
+            break
+        time.sleep(0.25)
+    assert removed, "Removed test domain is still visible."
     scroll_until_label("Add a website")
-    assert not label_exists(dump_ui(), "example.org"), "Removed test domain is still visible."
 
     enter_text("Add a website", "youtube.com")
     adb("shell", "input", "keyevent", "4")
