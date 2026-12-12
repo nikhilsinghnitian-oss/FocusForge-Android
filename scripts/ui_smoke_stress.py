@@ -338,6 +338,9 @@ def main() -> None:
     scroll_until_label("Add a website")
     enter_text("Add a website", "example.org")
     adb("shell", "input", "keyevent", "4")
+    # The form sits inside a vertically scrollable card. Move the Add domain
+    # button into the viewport after the keyboard closes before attempting a tap.
+    scroll_until_label("Add domain")
     tap_label("Add domain")
     # The domain list may be below the currently visible portion of the card.
     scroll_until_label("example.org")
